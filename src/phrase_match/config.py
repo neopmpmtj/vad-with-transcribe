@@ -7,8 +7,9 @@ from dataclasses import dataclass
 class Config:
     """Whether to look for phrases in a transcript, and which phrases count.
 
-    Add phrases in the tuple. "turn on" matches "Turn   on!" and not "turnover".
+    Add phrases in the tuple. A single phrase still needs a comma:
+    ("okay go",). "turn on" matches "Turn   on!" and not "turnover".
     """
 
     enabled: bool = True
-    phrases: tuple[str, ...] = ("okay go")
+    phrases: tuple[str, ...] = ("okay go", "Pamela off,")

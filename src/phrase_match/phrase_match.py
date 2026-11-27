@@ -8,13 +8,13 @@ from .config import Config
 _WORD = re.compile(r"[^\W_]+", flags=re.UNICODE)
 
 
-def found(text: str, config: Config | None = None) -> bool:
-    """Return True when one configured phrase appears as whole words."""
+def found(text: str, config: Config | None = None) -> list[str]:
+    """Return each configured phrase that appears as whole words, in list order."""
     settings = Config() if config is None else config
     if not settings.enabled or not settings.phrases:
-        return False
+        return []
     words = _words(text)
-    return any(_hit(words, _words(phrase)) for phrase in settings.phrases)
+    return [phrase for phrase in settings.phrases if _hit(words, _words(phrase))]
 
 
 def _words(text: str) -> list[str]:

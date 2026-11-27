@@ -96,8 +96,15 @@ def _transcribe(recorder: Recorder, sample_rate: int, count: int) -> None:
         print(exc)
         return
     print(f"[{count}] {text}")
-    if found(text):
-        print("yes")
+    _print_matches(found(text))
+
+
+def _print_matches(matches: list[str]) -> None:
+    if len(matches) == 1:
+        print(matches[0])
+        return
+    if len(matches) > 1:
+        print(matches)
 
 
 if __name__ == "__main__":
