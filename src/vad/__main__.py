@@ -1,8 +1,9 @@
-"""Open the microphone and record from the start of speech until silence."""
+"""Open the microphone and transcribe each phrase after silence."""
 
 import numpy as np
 
 from record import Recorder
+from transcribe import transcribe
 
 from .onset import OnsetDetector
 from .settings import Settings
@@ -76,19 +77,24 @@ def main(settings: Settings) -> None:
             if silence_s < settings.silence_s:
                 continue
             print(f"[{count}] silence")
-            _save(recorder)
+            _transcribe(recorder, settings.sample_rate, count)
             listening_for_voice = True
             silence_s = 0.0
             detector.reset()
     except KeyboardInterrupt:
-        _save(recorder)
         print("\nStopping...")
 
 
-def _save(recorder: Recorder) -> None:
-    path = recorder.stop()
-    if path is not None:
-        print(f"Saved {path}")
+def _transcribe(recorder: Recorder, sample_rate: int, count: int) -> None:
+    audio = recorder.finish()
+    if audio is None:
+        return
+    try:
+        text = transcribe(audio, sample_rate)
+    except Exception as exc:
+        print(exc)
+        return
+    print(f"[{count}] {text}")
 
 
 if __name__ == "__main__":

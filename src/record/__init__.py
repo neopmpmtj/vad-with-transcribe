@@ -1,4 +1,4 @@
-"""Save microphone audio captured between the two tones."""
+"""Keep microphone audio from just before speech until silence."""
 
 from .record import Recorder
 

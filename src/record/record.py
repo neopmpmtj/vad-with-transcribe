@@ -1,9 +1,6 @@
-"""Save microphone audio from just before speech is detected until silence."""
+"""Keep microphone audio from just before speech is detected until silence."""
 
-import wave
 from collections import deque
-from datetime import datetime
-from pathlib import Path
 
 import numpy as np
 
@@ -11,10 +8,10 @@ from .config import Config
 
 
 class Recorder:
-    """Collect microphone hops, then write one mono 16-bit wav.
+    """Collect microphone hops and return one utterance.
 
     Before start(), hops are kept in a short lead-in. start() makes that
-    lead-in the beginning of the file.
+    lead-in the beginning of the utterance.
     """
 
     def __init__(self, sample_rate: int, config: Config | None = None) -> None:
@@ -24,7 +21,6 @@ class Recorder:
         self._preroll: deque[np.ndarray] = deque()
         self._preroll_n = 0
         self._recording = False
-        self._index = 0
 
     @property
     def recording(self) -> bool:
@@ -62,8 +58,8 @@ class Recorder:
             self._preroll_n -= extra
             break
 
-    def stop(self) -> Path | None:
-        """Stop and save. Return the wav path, or None when nothing was captured."""
+    def finish(self) -> np.ndarray | None:
+        """Stop and return the utterance, or None when nothing was captured."""
         self._recording = False
         self._preroll.clear()
         self._preroll_n = 0
@@ -71,25 +67,13 @@ class Recorder:
             return None
         audio = np.concatenate(self._chunks)
         self._chunks = []
-        self._index += 1
-        directory = self.config.directory
-        directory.mkdir(parents=True, exist_ok=True)
-        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-        path = directory / f"{stamp}-{self._index:03d}.wav"
-        _write_wav(path, audio, self.sample_rate, self.config)
-        return path
+        return _scale(audio, self.config)
 
 
-def _write_wav(path: Path, audio: np.ndarray, sample_rate: int, config: Config) -> None:
+def _scale(audio: np.ndarray, config: Config) -> np.ndarray:
     scaled = np.asarray(audio, dtype=np.float32) * np.float32(config.gain)
     if config.target_peak > 0.0:
         peak = float(np.max(np.abs(scaled)))
         if peak > 0.0:
             scaled = scaled * (np.float32(config.target_peak) / np.float32(peak))
-    pcm = np.clip(scaled, -1.0, 1.0)
-    pcm = (pcm * 32767.0).astype(np.int16)
-    with wave.open(str(path), "wb") as handle:
-        handle.setnchannels(1)
-        handle.setsampwidth(2)
-        handle.setframerate(sample_rate)
-        handle.writeframes(pcm.tobytes())
+    return scaled
