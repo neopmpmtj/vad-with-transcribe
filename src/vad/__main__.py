@@ -2,6 +2,7 @@
 
 import numpy as np
 
+from phrase_match import found
 from record import Recorder
 from transcribe import transcribe
 
@@ -95,6 +96,8 @@ def _transcribe(recorder: Recorder, sample_rate: int, count: int) -> None:
         print(exc)
         return
     print(f"[{count}] {text}")
+    if found(text):
+        print("yes")
 
 
 if __name__ == "__main__":
